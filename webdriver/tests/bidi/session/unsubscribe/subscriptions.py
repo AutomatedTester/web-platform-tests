@@ -1,4 +1,5 @@
 import pytest
+from webdriver.bidi.error import InvalidArgumentException
 
 from ... import create_console_api_message, recursive_compare
 
@@ -20,6 +21,22 @@ async def test_unsubscribe_with_subscription_id(
         await create_console_api_message(bidi_session, top_context, "text1")
         events = await waiter.get_events(lambda events: len(events) >= 0)
         assert len(events) == 0
+
+
+async def test_unsubscribe_with_subscription_id_after_unsubscribing_all_events_by_name(
+    bidi_session,
+):
+    result = await bidi_session.session.subscribe(events=["log.entryAdded"])
+
+    # Unsubscribing by event name removes the subscription's only event.
+    await bidi_session.session.unsubscribe(events=["log.entryAdded"])
+
+    # The subscription id is still known, so unsubscribing by id succeeds.
+    await bidi_session.session.unsubscribe(subscriptions=[result["subscription"]])
+
+    # After that the subscription id is no longer known.
+    with pytest.raises(InvalidArgumentException):
+        await bidi_session.session.unsubscribe(subscriptions=[result["subscription"]])
 
 
 async def test_unsubscribe_with_multiple_subscription_ids(
