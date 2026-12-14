@@ -729,3 +729,30 @@ async def test_custom_element_with_shadow_root(
             },
         }
     }, result)
+
+
+async def test_element_node_attribute_named_proto(bidi_session, inline, top_context):
+    await bidi_session.browsing_context.navigate(
+        context=top_context["context"],
+        url=inline("""<div __proto__="foo"></div>"""),
+        wait="complete",
+    )
+
+    result = await bidi_session.script.evaluate(
+        expression="""document.querySelector("div")""",
+        target=ContextTarget(top_context["context"]),
+        await_promise=False,
+    )
+
+    recursive_compare({
+        "type": "node",
+        "sharedId": any_string,
+        "value": {
+            "attributes": {"__proto__": "foo"},
+            "childNodeCount": 0,
+            "localName": "div",
+            "namespaceURI": "http://www.w3.org/1999/xhtml",
+            "nodeType": 1,
+            "shadowRoot": None,
+        },
+    }, result)
